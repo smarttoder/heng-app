@@ -380,9 +380,9 @@ struct HeartRiskView: View {
         .task {
             if let snapshot = try? await HealthStore.shared.fetchDailySnapshot() {
                 cardio = ScoreEngine.cardiovascularLoad(snapshot)
-                acwr = snapshot.activeEnergy7dAvg.flatMap { a7 in
-                    snapshot.activeEnergy28dAvg.map { a28 in a28 > 0 ? a7 / a28 : nil }
-                } ?? nil
+                if let a7 = snapshot.activeEnergy7dAvg, let a28 = snapshot.activeEnergy28dAvg, a28 > 0 {
+                    acwr = a7 / a28
+                }
             }
         }
     }

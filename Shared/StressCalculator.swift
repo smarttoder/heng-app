@@ -31,7 +31,7 @@ struct StressCalculator {
 
         // ① HRV 因子：z =（样本 − 分时段基线）/ IQR，取负方向；样本超 6 小时未更新权重衰减至 40%
         var hrvFactor: Double?
-        var effectiveHrvWeight = hrvWeight
+        var effectiveHrvWeight = Self.hrvWeight
         if let hrv = input.latestHRV, let base = input.hrvBaseline {
             let denominator = max(input.hrvIQR ?? 1, 1)
             let z = (hrv - base) / denominator
@@ -48,14 +48,14 @@ struct StressCalculator {
         if let hr = input.currentHeartRate, let base = input.restingBaseline {
             hrFactor = clamp01((hr - base) / 8 / 1.5)
         }
-        let hrWeightUsed = hrFactor != nil ? (hrWeight + (hrvWeight - hrvWeightUsed)) : 0
+        let hrWeightUsed = hrFactor != nil ? (Self.hrWeight + (Self.hrvWeight - hrvWeightUsed)) : 0
 
         // ③ 活动负荷：当日累计 / 近 7 日同时段均值（捕捉"过劳未恢复"）
         var loadFactor: Double?
         if let today = input.activeEnergyToday, let avg7 = input.activeEnergy7dSameHourAvg, avg7 > 0 {
             loadFactor = clamp01(today / avg7 - 0.5)
         }
-        let loadWeightUsed = loadFactor != nil ? loadWeight : 0
+        let loadWeightUsed = loadFactor != nil ? Self.loadWeight : 0
 
         // ④ 合成 + 归一化可用权重
         let weightSum = hrvWeightUsed + hrWeightUsed + loadWeightUsed
@@ -68,7 +68,7 @@ struct StressCalculator {
         raw = raw * 100
 
         // EMA 平滑
-        smoothed = smoothed + emaAlpha * (raw - smoothed)
+        smoothed = smoothed + Self.emaAlpha * (raw - smoothed)
         let index = Int(smoothed.rounded())
         return StressSample(index: index, tier: StressTier(index: index), updatedAt: .now)
     }
@@ -78,8 +78,8 @@ struct StressCalculator {
 
     /// 数据清洗（PRD 4.1）：心率 >120bpm 时 HRV 参考价值骤降，HRV 因子不参与
     static func hrvSampleIsValid(hrv: Double?, heartRate: Double?) -> Bool {
-        guard let hrv, let hr else { return hrv != nil }
-        return hr <= 120 && hrv > 10
+        guard let hrv, let heartRate else { return hrv != nil }
+        return heartRate <= 120 && hrv > 10
     }
 
     @inline(__always) private func clamp01(_ v: Double) -> Double {

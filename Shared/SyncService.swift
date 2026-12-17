@@ -20,7 +20,7 @@ final class SyncService: NSObject, WCSessionDelegate {
 
     // MARK: 发送（主题 / 外观变更时由 ThemeManager.onChange 调用）
     func sendTheme(pack: ThemePack, appearance: AppearanceMode) {
-        guard WCSession.isSupported, WCSession.default.activationState == .activated else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let context: [String: Any] = [
             "theme": (try? JSONEncoder().encode(pack))?.base64EncodedString() ?? "",
             "appearance": appearance.rawValue,
@@ -30,9 +30,14 @@ final class SyncService: NSObject, WCSessionDelegate {
         try? WCSession.default.updateApplicationContext(context)
     }
 
+    private struct SyncPayload: Codable {
+        var scores: DailyScores
+        var report: MorningReport?
+    }
+
     func sendScores(_ scores: DailyScores, report: MorningReport?) {
-        guard WCSession.isSupported, WCSession.default.activationState == .activated,
-              let payload = try? JSONEncoder().encode(["scores": scores, "report": report])
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+              let payload = try? JSONEncoder().encode(SyncPayload(scores: scores, report: report))
                 .base64EncodedString() else { return }
         try? WCSession.default.updateApplicationContext(["daily": payload])
     }
