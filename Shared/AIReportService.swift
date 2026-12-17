@@ -12,7 +12,7 @@ final class AIReportService {
     private let model: String
     private let maskingEnabled: Bool
 
-    init(apiKey: String,
+    init(apiKey: String = "",
          endpoint: URL = URL(string: "https://api.deepseek.com/v1/chat/completions")!,
          model: String = "deepseek-chat",
          maskingEnabled: Bool = true) {
