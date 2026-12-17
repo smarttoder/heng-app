@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 import UserNotifications
 import HealthKit
 
@@ -449,7 +449,7 @@ struct SettingsView: View {
             }
             Section("AI 模型") {
                 SecureField("API Key（仅存本机钥匙串）", text: $apiKeyInput)
-                Button("保存密钥") { APIKeyStore.shared.key = apiKeyInput }
+                Button("保存密钥") { APIKeyStore.key = apiKeyInput }
                 Toggle("发送前脱敏（默认开启）", isOn: $maskingEnabled)
                 LabeledContent("数据留存") { Text("全部数据仅存本机 + iCloud 健康，不上传自有服务器") }
             }

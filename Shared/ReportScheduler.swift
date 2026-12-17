@@ -18,7 +18,7 @@ final class ReportScheduler {
         set { UserDefaults.standard.set(newValue, forKey: "heng.lastReportDate") }
     }
 
-    private override init() { super.init() }
+    private init() {}
 
     // MARK: 注册（App 启动时调用）
     func register() {
@@ -64,9 +64,9 @@ final class ReportScheduler {
             let snapshot = try await HealthStore.shared.fetchDailySnapshot()
             let scores = ScoreEngine.compute(snapshot: snapshot)
 
-            let service = AIReportService(apiKey: APIKeyStore.shared.key ?? "")
+            let service = AIReportService(apiKey: APIKeyStore.key ?? "")
             let report: MorningReport
-            if APIKeyStore.shared.key == nil {
+            if APIKeyStore.key == nil {
                 // 未配置密钥 → 直接本地模板（PRD F8 降级）
                 report = AIReportService.localTemplate(snapshot: snapshot, scores: scores,
                                                        reason: "未配置大模型 API Key")
@@ -106,10 +106,9 @@ extension Notification.Name {
 // MARK: - API Key 存取（钥匙串；Settings 页写入）
 /// 合规要点：密钥仅存本机钥匙串，不落自有服务器（PRD 5.1）
 enum APIKeyStore {
-    static let shared = APIKeyStore()
-    private let service = "com.heng.health"
+    private static let service = "com.heng.health"
 
-    var key: String? {
+    static var key: String? {
         get { Keychain.read(service: service, account: "llm-api-key") }
         set {
             if let newValue { Keychain.write(newValue, service: service, account: "llm-api-key") }
