@@ -1,0 +1,57 @@
+name: Heng
+options:
+  bundleIdPrefix: com.heng
+  createIntermediateGroups: true
+  deploymentTarget:
+    watchOS: "10.0"
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  HengWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+      - path: Shared
+        exclude:
+          - "Shared/ReportScheduler.swift"   # BackgroundTasks 仅 iOS
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: 衡
+        WKApplication: true
+        NSHealthShareUsageDescription: "「衡」只读心率、HRV、睡眠分期、夜间腕温、体脂等健康数据，用于压力评分、睡眠分、恢复分与晨间报告；数据不上传自有服务器。"
+    entitlements:
+      path: Watch/HengWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+
+  HengPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: Phone
+      - path: Shared
+    dependencies:
+      - target: HengWatch
+        embed: true          # 嵌入 Watch App（真机部署用；CI 签名关闭时自动跳过嵌入校验）
+    info:
+      path: Phone/Info.plist
+      properties:
+        CFBundleDisplayName: 衡
+        UILaunchScreen: {}
+        NSHealthShareUsageDescription: "「衡」只读心率、HRV、睡眠分期、夜间腕温、体脂、饮水等 22 项健康数据，用于三层评分（睡眠分/恢复分/衡分）与每日 AI 晨报；数据仅存本机与 iCloud 健康。"
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.heng.health.morningReport
+        UIBackgroundModes:
+          - fetch
+          - processing
+    entitlements:
+      path: Phone/HengPhone.entitlements
+      properties:
+        com.apple.developer.healthkit: true
