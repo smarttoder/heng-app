@@ -1,3 +1,4 @@
+#if canImport(BackgroundTasks) && os(iOS)
 import Foundation
 import BackgroundTasks
 import UserNotifications
@@ -201,3 +202,5 @@ final class ReportArchive {
         }
     }
 }
+
+#endif
