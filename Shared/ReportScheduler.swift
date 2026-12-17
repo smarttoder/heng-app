@@ -41,7 +41,7 @@ final class ReportScheduler {
     }
 
     // MARK: 执行
-    private func handle(task: BGAppRefreshTask) {
+    private func handle(task: BGTask) {
         scheduleNext()                                  // 先续排下一次，保证不缺席
         let work = Task {
             await runIfNeeded(force: false)
