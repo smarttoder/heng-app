@@ -1,0 +1,89 @@
+name: build
+
+on:
+  push: {}
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Build (Xcode · macOS 云编译)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.*.app || true
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | head -20
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build HengWatch (watchOS)
+        run: |
+          set -o pipefail
+          mkdir -p buildlogs
+          xcodebuild -project Heng.xcodeproj \
+            -scheme HengWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee buildlogs/watch-build.log
+
+      - name: Build HengPhone (iOS)
+        run: |
+          set -o pipefail
+          xcodebuild -project Heng.xcodeproj \
+            -scheme HengPhone \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee buildlogs/phone-build.log
+
+      - name: Collect .app artifacts
+        run: |
+          set -e
+          mkdir -p artifacts
+          for scheme in HengWatch HengPhone; do
+            DIR=$(xcodebuild -project Heng.xcodeproj -scheme $scheme \
+              -destination 'generic/platform=watchOS Simulator' \
+              -configuration Debug -showBuildSettings 2>/dev/null \
+              | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
+            if [ "$scheme" = "HengPhone" ]; then
+              DIR=$(xcodebuild -project Heng.xcodeproj -scheme $scheme \
+                -destination 'generic/platform=iOS Simulator' \
+                -configuration Debug -showBuildSettings 2>/dev/null \
+                | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
+            fi
+            echo "scheme=$scheme products_dir=$DIR"
+            ls -la "$DIR" | head -20
+            cp -R "$DIR/$scheme.app" artifacts/ || cp -R "$DIR"/*.app artifacts/
+          done
+          ls -la artifacts
+          find artifacts -name "*.app" -maxdepth 2
+
+      - name: Zip artifacts
+        run: |
+          cd artifacts
+          for app in *.app; do
+            zip -r -y "../${app%.app}.zip" "$app"
+          done
+          cd ..
+          cp buildlogs/*.log artifacts/ 2>/dev/null || true
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Heng-build
+          path: |
+            artifacts/*.zip
+            artifacts/*.log
+          if-no-files-found: error
