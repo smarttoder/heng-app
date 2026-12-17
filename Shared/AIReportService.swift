@@ -92,8 +92,6 @@ final class AIReportService {
         }
         return payload
     }
-        return payload
-    }
 
     // MARK: 5.3 Prompt（角色与输出结构固定；医疗红线硬约束）
     private func callLLM(snapshot: DailySnapshot, scores: DailyScores,

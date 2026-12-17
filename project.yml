@@ -19,7 +19,7 @@ targets:
       - path: Watch
       - path: Shared
         exclude:
-          - "Shared/ReportScheduler.swift"   # BackgroundTasks 仅 iOS
+          - "ReportScheduler.swift"   # BackgroundTasks 仅 iOS（exclude 相对 Shared 目录）
     info:
       path: Watch/Info.plist
       properties:
