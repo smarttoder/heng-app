@@ -45,6 +45,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee buildlogs/phone-build.log
 
+      - name: Build HengPhone for device (unsigned IPA)
+        run: |
+          set -o pipefail
+          xcodebuild -project Heng.xcodeproj \
+            -scheme HengPhone \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY='' CODE_SIGN_ENTITLEMENTS='' \
+            build 2>&1 | tee buildlogs/phone-device-build.log
+          DEVICE_APP=$(find ~/Library/Developer/Xcode/DerivedData -name "HengPhone.app" -path "*iphoneos*" | head -1)
+          echo "device app=$DEVICE_APP"
+          mkdir -p Payload
+          cp -R "$DEVICE_APP" Payload/HengPhone.app
+          zip -r -y HengPhone-device-unsigned.ipa Payload
+
       - name: Collect .app artifacts
         run: |
           set -e
@@ -64,8 +79,9 @@ jobs:
           cd artifacts
           zip -r -y ../HengWatch.app.zip HengWatch.app
           zip -r -y ../HengPhone.app.zip HengPhone.app
+          cp ../HengPhone-device-unsigned.ipa ./
           cd ..
-          ls -la *.app.zip
+          ls -la *.app.zip *.ipa
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -74,6 +90,8 @@ jobs:
           path: |
             HengWatch.app.zip
             HengPhone.app.zip
+            HengPhone-device-unsigned.ipa
             artifacts/watch-build.log
             artifacts/phone-build.log
+            artifacts/phone-device-build.log
           if-no-files-found: error
