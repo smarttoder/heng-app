@@ -60,6 +60,22 @@ jobs:
           cp -R "$DEVICE_APP" Payload/HengPhone.app
           zip -r -y HengPhone-device-unsigned.ipa Payload
 
+      - name: Build HengWatch for device (unsigned IPA)
+        run: |
+          set -o pipefail
+          xcodebuild -project Heng.xcodeproj \
+            -scheme HengWatch \
+            -destination 'generic/platform=watchOS' \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY='' CODE_SIGN_ENTITLEMENTS='' \
+            build 2>&1 | tee buildlogs/watch-device-build.log
+          WATCH_DEVICE_APP=$(find ~/Library/Developer/Xcode/DerivedData -name "HengWatch.app" -path "*Release-watchos*" | head -1)
+          echo "watch device app=$WATCH_DEVICE_APP"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$WATCH_DEVICE_APP" Payload/HengWatch.app
+          zip -r -y HengWatch-device-unsigned.ipa Payload
+
       - name: Collect .app artifacts
         run: |
           set -e
@@ -71,7 +87,7 @@ jobs:
           test -n "$WATCH_APP" && test -n "$PHONE_APP"
           cp -R "$WATCH_APP" artifacts/
           cp -R "$PHONE_APP" artifacts/
-          cp buildlogs/watch-build.log buildlogs/phone-build.log artifacts/
+          cp buildlogs/watch-build.log buildlogs/phone-build.log buildlogs/phone-device-build.log buildlogs/watch-device-build.log artifacts/
 
       - name: Zip artifacts
         run: |
@@ -80,6 +96,7 @@ jobs:
           zip -r -y ../HengWatch.app.zip HengWatch.app
           zip -r -y ../HengPhone.app.zip HengPhone.app
           cp ../HengPhone-device-unsigned.ipa ./
+          cp ../HengWatch-device-unsigned.ipa ./
           cd ..
           ls -la *.app.zip *.ipa
 
@@ -91,7 +108,9 @@ jobs:
             HengWatch.app.zip
             HengPhone.app.zip
             HengPhone-device-unsigned.ipa
+            HengWatch-device-unsigned.ipa
             artifacts/watch-build.log
             artifacts/phone-build.log
             artifacts/phone-device-build.log
+            artifacts/watch-device-build.log
           if-no-files-found: error
