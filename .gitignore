@@ -1,0 +1,10 @@
+# XcodeGen 生成的工程文件不入库（CI 由 project.yml 现场生成）
+*.xcodeproj
+# 构建产物
+build/
+DerivedData/
+artifacts/
+buildlogs/
+.DS_Store
+*.xcuserdata
+*.xcuserstate
