@@ -49,38 +49,31 @@ jobs:
         run: |
           set -e
           mkdir -p artifacts
-          for scheme in HengWatch HengPhone; do
-            DIR=$(xcodebuild -project Heng.xcodeproj -scheme $scheme \
-              -destination 'generic/platform=watchOS Simulator' \
-              -configuration Debug -showBuildSettings 2>/dev/null \
-              | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
-            if [ "$scheme" = "HengPhone" ]; then
-              DIR=$(xcodebuild -project Heng.xcodeproj -scheme $scheme \
-                -destination 'generic/platform=iOS Simulator' \
-                -configuration Debug -showBuildSettings 2>/dev/null \
-                | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
-            fi
-            echo "scheme=$scheme products_dir=$DIR"
-            ls -la "$DIR" | head -20
-            cp -R "$DIR/$scheme.app" artifacts/ || cp -R "$DIR"/*.app artifacts/
-          done
-          ls -la artifacts
-          find artifacts -name "*.app" -maxdepth 2
+          WATCH_APP=$(find ~/Library/Developer/Xcode/DerivedData -name "HengWatch.app" -path "*Debug-watchsimulator*" | head -1)
+          PHONE_APP=$(find ~/Library/Developer/Xcode/DerivedData -name "HengPhone.app" -path "*Debug-iphonesimulator*" | head -1)
+          echo "watch=$WATCH_APP"
+          echo "phone=$PHONE_APP"
+          test -n "$WATCH_APP" && test -n "$PHONE_APP"
+          cp -R "$WATCH_APP" artifacts/
+          cp -R "$PHONE_APP" artifacts/
+          cp buildlogs/watch-build.log buildlogs/phone-build.log artifacts/
 
       - name: Zip artifacts
         run: |
+          set -e
           cd artifacts
-          for app in *.app; do
-            zip -r -y "../${app%.app}.zip" "$app"
-          done
+          zip -r -y ../HengWatch.app.zip HengWatch.app
+          zip -r -y ../HengPhone.app.zip HengPhone.app
           cd ..
-          cp buildlogs/*.log artifacts/ 2>/dev/null || true
+          ls -la *.app.zip
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Heng-build
           path: |
-            artifacts/*.zip
-            artifacts/*.log
+            HengWatch.app.zip
+            HengPhone.app.zip
+            artifacts/watch-build.log
+            artifacts/phone-build.log
           if-no-files-found: error
